@@ -156,6 +156,60 @@ console.log("\nouter debug log stays separate");
   resetDebugLogger();
 }
 
+console.log("\nasync: inner pipeline writes its own log");
+{
+  const step = (overrides: any = {}) => ({ id: "run", type: "pipeline", name: "inner", prompt: "async item", ...overrides });
+  const loop = (child: any, overrides: any = {}) => ({ id: "l", type: "loop", max: 1, outputEscapeCondition: { run: "Log" }, children: [child], ...overrides });
+  const innerLog = (logPath: string) => (fs.existsSync(path.join(root, logPath)) ? fs.readFileSync(path.join(root, logPath), "utf8") : "");
+  const complete = (logPath: string) => innerLog(logPath).includes("inner got # Original user prompt\nasync item") && /PIPELINE EXECUTION END\n/.test(innerLog(logPath));
+
+  const direct = await run(write("async_step", [step({ async: true })]));
+  assert(complete(direct.steps[0].logPath), "async step");
+
+  const child = await run(write("async_child", [loop(step({ async: true }))]));
+  assert(complete(child.steps[0].childrenResults[0].logPath), "async step in a loop");
+
+  const inAsyncLoop = await run(write("async_loop", [loop(step(), { async: true })]));
+  assert(complete(inAsyncLoop.steps[0].childrenResults[0].logPath), "step in an async loop");
+
+  let ownLogs = true;
+  for (let i = 0; i < 20; i++) {
+    const ids = ["a", "b", "c", "d", "e"];
+    const together = await run(write("async_together", [loop(undefined, {
+      outputEscapeCondition: { a: "Log" },
+      children: ids.map((id) => step({ id, prompt: `item-${id}`, async: true })),
+    })]));
+    const logs = together.steps[0].childrenResults.map((r: any) => innerLog(r.logPath));
+    ownLogs &&= logs.length === ids.length && logs.every((log: string, n: number) => ids.every((id) => log.includes(`item-${id}`) === (id === ids[n])));
+  }
+  assert(ownLogs, "async steps started together with the same pipeline have separate logs");
+
+  resetDebugLogger();
+  initDebugLogger(path.join(root, ".pi", "pipelines", "async_step.json"));
+  const outerLog = getLogPath();
+  const debug = await run(path.join(root, ".pi", "pipelines", "async_step.json"));
+  debugLog("outer end");
+  assert(complete(debug.steps[0].logPath) && !fs.readFileSync(outerLog, "utf8").includes("Pipeline: inner.json"), "inner lines stay out of the outer debug log");
+  resetDebugLogger();
+}
+
+console.log("\nlog file location");
+{
+  fs.mkdirSync(path.join(root, ".pi", "pipelines", "sub"), { recursive: true });
+  write("sub/deep", [{ id: "say", type: "echo", text: "deep" }]);
+  const outcome = async (name: string) => {
+    try { return await run(write("location", [{ id: "run", type: "pipeline", name, prompt: "" }])); } catch (error) { return { error, steps: [] }; }
+  };
+  const deep: any = await outcome("sub/deep");
+  assert(!deep.error && fs.existsSync(path.join(root, deep.steps[0]?.logPath ?? "missing")), "pipeline in a subfolder writes its log");
+
+  const logs = path.join(root, ".pi", "logs");
+  fs.chmodSync(logs, 0o555);
+  const unwritable: any = await outcome("inner");
+  fs.chmodSync(logs, 0o755);
+  assert(!unwritable.error && !unwritable.failed, "unwritable log folder does not stop the pipeline");
+}
+
 console.log("\nlog file name");
 {
   assert(logFileName("my_pipeline", new Date("2026-12-05T10:11:12.345Z")) === "pipeliner-debug-2026-12-05T10-11-12-345Z-my_pipeline.log", "timestamp and name");

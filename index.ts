@@ -10,6 +10,19 @@ export function logFileName(name: string, date: Date = new Date()): string {
   return `pipeliner-debug-${date.toISOString().replace(/[:.]/g, "-")}-${name}.log`;
 }
 
+function createLogFile(name: string): string {
+  for (let time = Date.now(); ; time++) {
+    const logPath = path.join(".pi", "logs", logFileName(name, new Date(time)));
+    fs.mkdirSync(path.dirname(logPath), { recursive: true });
+    try {
+      fs.closeSync(fs.openSync(logPath, "wx"));
+      return logPath;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") return logPath;
+    }
+  }
+}
+
 export const executor = {
   type: "pipeline",
 
@@ -62,7 +75,7 @@ export const executor = {
     const prompt = helpers.resolveVariables(step.prompt, variables);
     const pipeline: any[] = step._pipeline;
     const file = step._pipelineFile;
-    const logPath = path.join(".pi", "logs", logFileName(step.name));
+    const logPath = createLogFile(step.name);
     if (isDebug) helpers.debugLog(`Pipeline step "${step.id}": running ${file.fullPath}, log ${logPath}`);
 
     const result = await helpers.withDebugLogFile(path.join(process.cwd(), logPath), async () => {

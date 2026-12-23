@@ -45,7 +45,7 @@ Every step also accepts the [fields for every step](https://github.com/matrixlor
 - When the inner pipeline fails, the outer one stops too
 - The inner pipeline is checked before the run, together with the outer one
 - A pipeline cannot run itself, directly or through another pipeline
-- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`. This does not work when the step, or a loop or pipeline step around it, is `async`: no log file is written, although the output and the report name one. Its lines then go to the log of the outer pipeline, if that one has a log
+- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`
 - The tokens it uses are included in the totals of the outer pipeline
 
 ## Run the tests
