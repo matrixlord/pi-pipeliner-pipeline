@@ -8,14 +8,6 @@ Lives in `~/.pi/extensions/pipeliner-pipeline/`. Pipeliner autoloads every `pipe
 
 Requirements: pipeliner with the `findPipelineFile`, `parsePipeline` and `validatePipeline` resolve helpers and the `executePipeline` and `withDebugLogFile` execute helpers.
 
-## Files
-
-```
-index.ts          the executor: validate / resolve / execute / report (+ no-op default export for pi)
-tests/            pipeline.test.ts, runs real pipelines through the pipeliner core
-run-tests.sh      runs all tests through pipeliner's tests/mocks/hooks.mjs loader
-```
-
 ## Tests
 
 ```bash
