@@ -1,6 +1,6 @@
 # pipeliner-pipeline
 
-Executor plugin for the pipeliner extension. Adds the `pipeline` step type, which runs another pipeline file as one step. The step reference (fields, validation, execution, logging, report) is documented in the pipeliner README, section "Pipeline Step (plugin)"; the plugin mechanism itself in its section "Executor Plugins".
+Executor plugin for the [pipeliner](https://github.com/matrixlord/pi-pipeliner) extension. Adds the `pipeline` step type, which runs another pipeline file as one step. The step reference (fields, validation, execution, logging, report) is documented in the pipeliner README, section "Pipeline Step (plugin)"; the plugin mechanism itself in its section "Executor Plugins".
 
 ## Install
 
