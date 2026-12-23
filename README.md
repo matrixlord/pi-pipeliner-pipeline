@@ -4,7 +4,12 @@ Executor plugin for the pipeliner extension. Adds the `pipeline` step type, whic
 
 ## Install
 
-Lives in `~/.pi/extensions/pipeliner-pipeline/`. Pipeliner autoloads every `pipeliner-*` directory from `~/.pi/extensions` and `{project-root}/.pi/extensions` on each `/pipe` run; no registration needed.
+```bash
+pi install npm:pi-pipeliner
+pi install npm:pi-pipeliner-pipeline
+```
+
+Or put it in `~/.pi/extensions/pipeliner-pipeline/`. Pipeliner autoloads every `pi-pipeliner-*` package installed with `pi install` and every `pipeliner-*` directory from `~/.pi/extensions` and `{project-root}/.pi/extensions` on each `/pipe` run; no registration needed.
 
 Requirements: pipeliner with the `findPipelineFile`, `parsePipeline` and `validatePipeline` resolve helpers and the `executePipeline` and `withDebugLogFile` execute helpers.
 
