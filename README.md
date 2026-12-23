@@ -45,7 +45,7 @@ Every step also accepts the [fields for every step](https://github.com/matrixlor
 - When the inner pipeline fails, the outer one stops too
 - The inner pipeline is checked before the run, together with the outer one
 - A pipeline cannot run itself, directly or through another pipeline
-- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`
+- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`. When that folder cannot be written, the log goes to `~/.pi/agent/`
 - The tokens it uses are included in the totals of the outer pipeline
 
 ## Run the tests

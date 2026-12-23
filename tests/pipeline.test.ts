@@ -203,11 +203,37 @@ console.log("\nlog file location");
   const deep: any = await outcome("sub/deep");
   assert(!deep.error && fs.existsSync(path.join(root, deep.steps[0]?.logPath ?? "missing")), "pipeline in a subfolder writes its log");
 
+  const home = process.env.HOME;
+  const homeFolder = path.join(root, "home", ".pi", "agent");
   const logs = path.join(root, ".pi", "logs");
-  fs.chmodSync(logs, 0o555);
-  const unwritable: any = await outcome("inner");
-  fs.chmodSync(logs, 0o755);
-  assert(!unwritable.error && !unwritable.failed, "unwritable log folder does not stop the pipeline");
+  const logged = async (folder: string) => {
+    const result: any = await outcome("inner");
+    const logPath = result.steps[0]?.logPath ?? "missing";
+    return !result.error && !result.failed && path.dirname(logPath) === folder && fs.existsSync(logPath) && fs.readFileSync(logPath, "utf8").includes("PIPELINE EXECUTION END");
+  };
+  process.env.HOME = path.join(root, "home");
+  try {
+    fs.chmodSync(logs, 0o555);
+    assert(await logged(homeFolder), "log goes to the home folder when the log folder is not writable");
+    fs.chmodSync(logs, 0o755);
+    assert(await logged(path.join(".pi", "logs")), "log goes to the log folder when it is writable");
+
+    fs.rmSync(logs, { recursive: true });
+    fs.writeFileSync(logs, "");
+    assert(await logged(homeFolder), "log goes to the home folder when the log folder is a file");
+    fs.rmSync(logs);
+
+    fs.chmodSync(path.dirname(logs), 0o555);
+    assert(await logged(homeFolder), "log goes to the home folder when the log folder cannot be created");
+
+    fs.chmodSync(homeFolder, 0o555);
+    const nowhere: any = await outcome("inner");
+    assert(!nowhere.error && !nowhere.failed && nowhere.steps[0].logPath === os.devNull, "pipeline runs without a log when the home folder is not usable either");
+  } finally {
+    fs.chmodSync(path.dirname(logs), 0o755);
+    if (fs.existsSync(homeFolder)) fs.chmodSync(homeFolder, 0o755);
+    if (home === undefined) delete process.env.HOME; else process.env.HOME = home;
+  }
 }
 
 console.log("\nlog file name");

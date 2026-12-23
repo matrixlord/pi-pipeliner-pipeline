@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 const label = (step: any, loopId?: string) =>
@@ -11,16 +12,19 @@ export function logFileName(name: string, date: Date = new Date()): string {
 }
 
 function createLogFile(name: string): string {
-  for (let time = Date.now(); ; time++) {
-    const logPath = path.join(".pi", "logs", logFileName(name, new Date(time)));
-    fs.mkdirSync(path.dirname(logPath), { recursive: true });
-    try {
-      fs.closeSync(fs.openSync(logPath, "wx"));
-      return logPath;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") return logPath;
+  for (const folder of [path.join(".pi", "logs"), path.join(os.homedir(), ".pi", "agent")]) {
+    for (let time = Date.now(); ; time++) {
+      const logPath = path.join(folder, logFileName(name, new Date(time)));
+      try {
+        fs.mkdirSync(path.dirname(logPath), { recursive: true });
+        fs.closeSync(fs.openSync(logPath, "wx"));
+        return logPath;
+      } catch {
+        if (!fs.existsSync(logPath)) break;
+      }
     }
   }
+  return os.devNull;
 }
 
 export const executor = {
@@ -78,7 +82,7 @@ export const executor = {
     const logPath = createLogFile(step.name);
     if (isDebug) helpers.debugLog(`Pipeline step "${step.id}": running ${file.fullPath}, log ${logPath}`);
 
-    const result = await helpers.withDebugLogFile(path.join(process.cwd(), logPath), async () => {
+    const result = await helpers.withDebugLogFile(path.resolve(logPath), async () => {
       helpers.debugLogSection("PIPELINE SETUP");
       helpers.debugLog(`Pipeline: ${file.path}`);
       helpers.debugLog(`Full path: ${file.fullPath}`);
