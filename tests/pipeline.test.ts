@@ -133,6 +133,11 @@ console.log("\ninput escape condition skips the step");
   const result = await run(outer);
   const runResult = result.steps.find((s: any) => s.stepId === "run");
   assert(!result.failed && runResult.escaped === true && runResult.logPath === undefined, "skipped without running the inner pipeline");
+
+  fs.writeFileSync("AGENTS.md", "RULES");
+  const agents = await run(write("outer_agents", [{ id: "run", type: "pipeline", name: "inner", prompt: "", input: "{agents_md:prompt}", inputEscapeCondition: "RULES" }]));
+  fs.rmSync("AGENTS.md");
+  assert(agents.steps[0].escaped === true, "skipped on AGENTS.md content");
 }
 
 console.log("\nouter debug log stays separate");
