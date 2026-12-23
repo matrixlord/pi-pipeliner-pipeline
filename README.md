@@ -1,20 +1,57 @@
-# pipeliner-pipeline
+# Pipeliner Pipeline
 
-Executor plugin for the [pipeliner](https://github.com/matrixlord/pi-pipeliner) extension. Adds the `pipeline` step type, which runs another pipeline file as one step. The step reference (fields, validation, execution, logging, report) is documented in the pipeliner README, section "Pipeline Step (plugin)"; the plugin mechanism itself in its section "Executor Plugins".
+Adds the `pipeline` step to [Pipeliner](https://github.com/matrixlord/pi-pipeliner), the pi extension that runs multi-step LLM workflows. It runs another pipeline as one step, so you can reuse pipelines and split long ones.
 
 ## Install
 
+Install [Pipeliner](https://github.com/matrixlord/pi-pipeliner) first, then this extension:
+
 ```bash
-pi install npm:pi-pipeliner
 pi install npm:pi-pipeliner-pipeline
 ```
 
-Or put it in `~/.pi/extensions/pipeliner-pipeline/`. Pipeliner autoloads every `pi-pipeliner-*` package installed with `pi install` and every `pipeliner-*` directory from `~/.pi/extensions` and `{project-root}/.pi/extensions` on each `/pipe` run; no registration needed.
+Or from GitHub:
 
-Requirements: pipeliner with the `findPipelineFile`, `parsePipeline` and `validatePipeline` resolve helpers and the `executePipeline` and `withDebugLogFile` execute helpers.
+```bash
+git clone https://github.com/matrixlord/pi-pipeliner-pipeline ~/.pi/extensions/pipeliner-pipeline
+```
 
-## Tests
+To install it for one project only, run `pi install -l npm:pi-pipeliner-pipeline` in the project, or clone it to `.pi/extensions/pipeliner-pipeline` there.
+
+## Quick start
+
+This pipeline writes the code, then runs another pipeline, `review`, on it. Save it as `.pi/pipelines/feature.json`, write `.pi/prompts/build.md` and the pipeline `.pi/pipelines/review.json`, and run `/pipe feature <your task>`:
+
+```json
+[
+    { "id": "build", "type": "prompt", "path": "build.md", "append": ["{user:prompt}"] },
+    { "id": "review", "type": "pipeline", "name": "review", "prompt": "Review this change: {build:output}" }
+]
+```
+
+In `review.json`, the steps read the text with `{user:prompt}`.
+
+## Reference
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | yes | Pipeline to run, as in `/pipe <name>` |
+| `prompt` | yes | Text the pipeline gets as `{user:prompt}`. It can contain [variables](https://github.com/matrixlord/pi-pipeliner#variables) and be empty |
+
+Every step also accepts the [fields for every step](https://github.com/matrixlord/pi-pipeliner#fields-for-every-step): `async`, `persistOnFailure`, `input` and `inputEscapeCondition`.
+
+- The two pipelines do not share variables. The inner one gets only `prompt`, and both can use the same step ids
+- `{stepId:output}` is the text `Log: ` and the path of the inner pipeline's log, not its result. To pass a result on, let an inner step write a file and read it in a later step
+- When the inner pipeline fails, the outer one stops too
+- The inner pipeline is checked before the run, together with the outer one
+- A pipeline cannot run itself, directly or through another pipeline
+- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`. This does not work when the step, or a loop or pipeline step around it, is `async`: no log file is written, although the output and the report name one. Its lines then go to the log of the outer pipeline, if that one has a log
+- The tokens it uses are included in the totals of the outer pipeline
+
+## Run the tests
 
 ```bash
 bash ~/.pi/extensions/pipeliner-pipeline/run-tests.sh
 ```
+
+The tests need Pipeliner in `~/.pi/agent/extensions/pipeliner`.

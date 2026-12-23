@@ -86,7 +86,7 @@ export const executor = {
   },
 
   report(result: any) {
-    const lines = [`Pipeline Step: ${result.stepId}${result.failed ? " — FAILED" : result.escaped ? " — SKIPPED" : ""}`];
+    const lines = [`Pipeline Step: ${result.stepId}${result.failed ? " (FAILED)" : result.escaped ? " (SKIPPED)" : ""}`];
     if (result.pipeline) lines.push(`  Pipeline: ${result.pipeline} (${result.steps.length} steps)`);
     if (result.logPath) lines.push(`  Log: ${result.logPath}`);
     if (result.failReason) lines.push(`  Reason: ${result.failReason}`);
