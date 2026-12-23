@@ -7,6 +7,8 @@ const label = (step: any, loopId?: string) =>
 
 const resolving: string[] = [];
 
+const inner = Symbol("inner pipeline");
+
 export function logFileName(name: string, date: Date = new Date()): string {
   return `pipeliner-debug-${date.toISOString().replace(/[:.]/g, "-")}-${name}.log`;
 }
@@ -67,8 +69,7 @@ export const executor = {
     } finally {
       resolving.pop();
     }
-    step._pipeline = parsed.pipeline;
-    step._pipelineFile = found;
+    step[inner] = { pipeline: parsed.pipeline, file: found };
   },
 
   async execute(step: any, ctx: any) {
@@ -77,8 +78,7 @@ export const executor = {
     if (skipped) return skipped;
 
     const prompt = helpers.resolveVariables(step.prompt, variables);
-    const pipeline: any[] = step._pipeline;
-    const file = step._pipelineFile;
+    const { pipeline, file }: { pipeline: any[]; file: { path: string; fullPath: string } } = step[inner];
     const logPath = createLogFile(step.name);
     if (isDebug) helpers.debugLog(`Pipeline step "${step.id}": running ${file.fullPath}, log ${logPath}`);
 

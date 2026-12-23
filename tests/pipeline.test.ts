@@ -18,10 +18,13 @@ function assert(condition: boolean, message: string): void {
   } else { console.error(`  FAIL: ${message}`); failed++; }
 }
 
+const finished: string[] = [];
 const echo = {
   type: "echo",
   async execute(step: any, ctx: any) {
     const text = ctx.helpers.resolveVariables(step.text, ctx.variables);
+    if (step.delay) await new Promise((r) => setTimeout(r, step.delay));
+    finished.push(text);
     if (step.fail) return { stepId: step.id, output: text, failed: true, failReason: `echo ${step.id} failed`, timestamp: Date.now() };
     return { stepId: step.id, output: text, timestamp: Date.now() };
   },
@@ -191,6 +194,35 @@ console.log("\nasync: inner pipeline writes its own log");
   debugLog("outer end");
   assert(complete(debug.steps[0].logPath) && !fs.readFileSync(outerLog, "utf8").includes("Pipeline: inner.json"), "inner lines stay out of the outer debug log");
   resetDebugLogger();
+}
+
+console.log("\nasync: only a reference in the step itself waits");
+{
+  write("same_ids", [{ id: "build", type: "echo", text: "inner build" }, { id: "use", type: "echo", text: "inner reads {build:output}" }]);
+  write("same_ids_loop", [{ id: "l", type: "loop", max: 1, outputEscapeCondition: { use: "inner" }, children: [
+    { id: "build", type: "echo", text: "inner build" },
+    { id: "use", type: "echo", text: "inner reads {l:build:output}" },
+  ] }]);
+  write("same_ids_nested", [{ id: "p", type: "pipeline", name: "same_ids", prompt: "" }]);
+  const build = { id: "build", type: "echo", text: "outer build", delay: 1000, async: true };
+  const step = (overrides: any = {}) => ({ id: "p", type: "pipeline", name: "same_ids", prompt: "unrelated", ...overrides });
+  const loop = (children: any[]) => ({ id: "l", type: "loop", max: 1, outputEscapeCondition: { p: "Log" }, children });
+  const order = async (steps: any[]) => {
+    finished.length = 0;
+    const result = await run(write("async_ids", steps));
+    return result.failed ? result.failReason : finished.join(", ");
+  };
+  const atOnce = "inner build, inner reads inner build, outer build";
+  const waited = "outer build, inner build, inner reads inner build";
+
+  assert(await order([build, step()]) === atOnce, "same step id in the inner pipeline does not wait");
+  assert(await order([build, step({ async: true })]) === atOnce, "async pipeline step does not wait");
+  assert(await order([loop([build, step({ name: "same_ids_loop" })])]) === atOnce, "same loop and step ids do not wait");
+  assert(await order([build, loop([step()])]) === atOnce, "loop with a pipeline step does not wait");
+  assert(await order([build, step({ name: "same_ids_nested" })]) === atOnce, "same step id two pipelines deep does not wait");
+  assert(await order([build, step({ prompt: "{build:output}" })]) === waited, "reference in prompt waits");
+  assert(await order([build, step({ input: "{build:output}", inputEscapeCondition: "SKIP" })]) === waited, "reference in input waits");
+  assert(await order([loop([build, step({ prompt: "{l:build:output}" })])]) === waited, "reference to a loop child waits");
 }
 
 console.log("\nlog file location");
