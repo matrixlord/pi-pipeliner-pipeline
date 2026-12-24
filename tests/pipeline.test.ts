@@ -3,7 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { executor as pipelineExecutor, logFileName } from "../index.ts";
 
-const PIPELINER = path.join(os.homedir(), ".pi", "agent", "extensions", "pipeliner");
+const PIPELINER = path.resolve(import.meta.dirname, "..", "..", "pipeliner");
 const { registerExecutor } = await import(path.join(PIPELINER, "executor", "registry.ts"));
 const { registerBuiltinExecutors } = await import(path.join(PIPELINER, "executor", "builtin", "index.ts"));
 const { executePipeline } = await import(path.join(PIPELINER, "executor", "executor.ts"));
