@@ -4,6 +4,10 @@
   "description": "Step type that runs another pipeline, for the pi-pipeliner extension of the pi coding agent",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matrixlord/pi-pipeliner-pipeline.git"
+  },
   "keywords": [
     "pi-package",
     "pi",
