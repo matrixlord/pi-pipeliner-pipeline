@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 
 const label = (step: any, loopId?: string) =>
   loopId ? `Pipeline step "${step.id}" in loop "${loopId}"` : `Pipeline step "${step.id}"`;
@@ -14,7 +15,7 @@ export function logFileName(name: string, date: Date = new Date()): string {
 }
 
 function createLogFile(name: string): string {
-  for (const folder of [path.join(".pi", "logs"), path.join(os.homedir(), ".pi", "agent")]) {
+  for (const folder of [path.join(CONFIG_DIR_NAME, "logs"), getAgentDir()]) {
     for (let time = Date.now(); ; time++) {
       const logPath = path.join(folder, logFileName(name, new Date(time)));
       try {

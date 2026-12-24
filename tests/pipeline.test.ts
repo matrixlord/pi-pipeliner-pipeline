@@ -236,6 +236,7 @@ console.log("\nlog file location");
   assert(!deep.error && fs.existsSync(path.join(root, deep.steps[0]?.logPath ?? "missing")), "pipeline in a subfolder writes its log");
 
   const home = process.env.HOME;
+  const agentDir = process.env.PI_CODING_AGENT_DIR;
   const homeFolder = path.join(root, "home", ".pi", "agent");
   const logs = path.join(root, ".pi", "logs");
   const logged = async (folder: string) => {
@@ -244,6 +245,7 @@ console.log("\nlog file location");
     return !result.error && !result.failed && path.dirname(logPath) === folder && fs.existsSync(logPath) && fs.readFileSync(logPath, "utf8").includes("PIPELINE EXECUTION END");
   };
   process.env.HOME = path.join(root, "home");
+  delete process.env.PI_CODING_AGENT_DIR;
   try {
     fs.chmodSync(logs, 0o555);
     assert(await logged(homeFolder), "log goes to the home folder when the log folder is not writable");
@@ -253,6 +255,10 @@ console.log("\nlog file location");
     fs.rmSync(logs, { recursive: true });
     fs.writeFileSync(logs, "");
     assert(await logged(homeFolder), "log goes to the home folder when the log folder is a file");
+
+    process.env.PI_CODING_AGENT_DIR = path.join(root, "agent2");
+    assert(await logged(path.join(root, "agent2")), "log goes to the agent folder set with PI_CODING_AGENT_DIR");
+    delete process.env.PI_CODING_AGENT_DIR;
     fs.rmSync(logs);
 
     fs.chmodSync(path.dirname(logs), 0o555);
@@ -265,6 +271,7 @@ console.log("\nlog file location");
     fs.chmodSync(path.dirname(logs), 0o755);
     if (fs.existsSync(homeFolder)) fs.chmodSync(homeFolder, 0o755);
     if (home === undefined) delete process.env.HOME; else process.env.HOME = home;
+    if (agentDir !== undefined) process.env.PI_CODING_AGENT_DIR = agentDir;
   }
 }
 

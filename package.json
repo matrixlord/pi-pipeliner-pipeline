@@ -15,6 +15,9 @@
     "pi-coding-agent",
     "pipeline"
   ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
   "pi": {
     "extensions": [
       "./index.ts"

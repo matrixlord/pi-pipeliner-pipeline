@@ -13,7 +13,7 @@ pi install npm:pi-pipeliner-pipeline
 Or from GitHub:
 
 ```bash
-git clone https://github.com/matrixlord/pi-pipeliner-pipeline ~/.pi/extensions/pipeliner-pipeline
+git clone https://github.com/matrixlord/pi-pipeliner-pipeline ~/.pi/agent/extensions/pipeliner-pipeline
 ```
 
 To install it for one project only, run `pi install -l npm:pi-pipeliner-pipeline` in the project, or clone it to `.pi/extensions/pipeliner-pipeline` there.
@@ -45,7 +45,7 @@ Every step also accepts the [fields for every step](https://github.com/matrixlor
 - When the inner pipeline fails, the outer one stops too
 - The inner pipeline is checked before the run, together with the outer one
 - A pipeline cannot run itself, directly or through another pipeline
-- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`. When that folder cannot be written, the log goes to `~/.pi/agent/`
+- The inner pipeline writes its own log in `.pi/logs/` of the project folder, also without `--debug`. When that folder cannot be written, the log goes to pi's agent folder, normally `~/.pi/agent/`
 - The tokens it uses are included in the totals of the outer pipeline
 
 ## Run the tests
