@@ -8,6 +8,7 @@ const { registerExecutor } = await import(path.join(PIPELINER, "executor", "regi
 const { registerBuiltinExecutors } = await import(path.join(PIPELINER, "executor", "builtin", "index.ts"));
 const { executePipeline } = await import(path.join(PIPELINER, "executor", "executor.ts"));
 const { parsePipeline, validatePipeline } = await import(path.join(PIPELINER, "pipeline", "parser.ts"));
+const { generateReport } = await import(path.join(PIPELINER, "reporter", "report.ts"));
 const { initDebugLogger, resetDebugLogger, getLogPath, debugLog } = await import(path.join(PIPELINER, "debug-logger.ts"));
 
 let passed = 0;
@@ -278,6 +279,26 @@ console.log("\nlog file location");
 console.log("\nlog file name");
 {
   assert(logFileName("my_pipeline", new Date("2026-12-05T10:11:12.345Z")) === "pipeliner-debug-2026-12-05T10-11-12-345Z-my_pipeline.log", "timestamp and name");
+}
+
+console.log("\npipeline is stopped");
+{
+  const stop = new AbortController();
+  registerExecutor({
+    type: "hang",
+    async execute(step: any, ctx: any) {
+      setTimeout(() => stop.abort(), 50);
+      await new Promise((resolve) => ctx.signal.addEventListener("abort", resolve));
+      return { stepId: step.id, output: "", timestamp: Date.now() };
+    },
+  } as any, "global");
+  finished.length = 0;
+  write("hanging", [{ id: "h", type: "hang" }, { id: "after", type: "echo", text: "after" }]);
+  const file = write("stopped", [{ id: "inner", type: "pipeline", name: "hanging", prompt: "" }, { id: "last", type: "echo", text: "last" }]);
+  const result: any = await executePipeline(load(file).pipeline, "", file, { ...debugCtx(), signal: stop.signal });
+  assert(result.stopped === true && result.steps.length === 1 && result.steps[0].stopped === true, "inner and outer pipeline stop");
+  assert(finished.length === 0, "no next step runs in either of them");
+  assert(generateReport(result).includes("Pipeline Step: inner (STOPPED)"), "report says stopped");
 }
 
 fs.rmSync(root, { recursive: true, force: true });
